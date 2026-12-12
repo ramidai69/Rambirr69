@@ -1,15 +1,15 @@
 {
-  "cbeVersionCode": 2004,
-  "cbeVersionName": "1.0.194",
-  "cbeApkSha256": "8bb1cb4461a6935f6eb55d1563a5ffd6d016daf5de1f54a498f9ba47c2c73785",
+  "cbeVersionCode": 2007,
+  "cbeVersionName": "1.0.197",
+  "cbeApkSha256": "25492a026c8cba8441c23bcf44c0fb352aaf6983e2a918f8d998a98904a04981",
   "cbeApkSize": 6051858,
-  "msgVersionCode": 2006,
-  "msgVersionName": "1.2.96",
-  "msgApkSha256": "fed83c1da94558b4339974b5d2477b96995c43e137ffef34741b993d7e2906d6",
+  "msgVersionCode": 2007,
+  "msgVersionName": "1.2.97",
+  "msgApkSha256": "9642a2329524e2509445df3fdae7d54b5469d0fa9add829df3282f2f99575437",
   "msgApkSize": 2467932,
-  "webStamp": "eb18661bf9b3e67ba4ae2c82be2ea36fe1c9e9a3b6f4c606d67a2d89d0c4b3e3",
-  "previousRunNumber": 4,
-  "runNumber": 6,
-  "commitSha": "f6e6827988db",
-  "updatedAt": "2026-12-12T20:21:38.796Z"
+  "webStamp": "ad01ce36919e2560f187ca577c27369b5caf5b5584e07d8aeab083764746f655",
+  "previousRunNumber": 6,
+  "runNumber": 7,
+  "commitSha": "51d22e0f1ee2",
+  "updatedAt": "2026-12-12T21:09:17.767Z"
 }
