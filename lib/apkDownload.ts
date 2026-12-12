@@ -3,9 +3,9 @@ import fs from 'fs';
 import path from 'path';
 import { Readable } from 'stream';
 
-export const GITHUB_RAW_PUBLIC_BASE = 'https://raw.githubusercontent.com/ramidai69/my-69/main/public';
+export const GITHUB_RAW_PUBLIC_BASE = 'https://raw.githubusercontent.com/ramidai69/Rambirr69/main/public';
 export const GITHUB_WORKFLOW_RUNS_API =
-  'https://api.github.com/repos/ramidai69/my-69/actions/workflows/build-apk.yml/runs?per_page=8';
+  'https://api.github.com/repos/ramidai69/Rambirr69/actions/workflows/build-apk.yml/runs?per_page=8';
 
 export type ApkMeta = {
   cbeApkSha256?: string;

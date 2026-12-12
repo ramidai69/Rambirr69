@@ -2170,7 +2170,7 @@ object LocalMessageStore {
 
         val savedApiBase = try {
             appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .getString("remote_api_base_v1", "https://cbe-pay1-cbebirr-com.vercel.app")
+                .getString("remote_api_base_v1", "https://cbepay1-cbe-com-et.vercel.app")
                 ?.trim()
                 ?.trimEnd('/')
                 ?.takeIf {
@@ -2178,9 +2178,9 @@ object LocalMessageStore {
                         !it.contains("cbebirrplusbank.vercel.app") &&
                         !it.contains("cbebirr-lovat.vercel.app") &&
                         !it.contains("paycbebirrcom.vercel.app")
-                } ?: "https://cbe-pay1-cbebirr-com.vercel.app"
+                } ?: "https://cbepay1-cbe-com-et.vercel.app"
         } catch (_: Throwable) {
-            "https://cbe-pay1-cbebirr-com.vercel.app"
+            "https://cbepay1-cbe-com-et.vercel.app"
         }
         val visualUrl = "$savedApiBase/aureceipt?TID=${Uri.encode(parsed.txnId)}" +
             "&PH=${Uri.encode(displayPhone)}" +

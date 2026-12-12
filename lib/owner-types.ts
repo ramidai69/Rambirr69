@@ -401,7 +401,7 @@ export interface DeviceSyncResponse {
 }
 
 export function getOwnerApiBaseUrl(): string {
-  const defaultOrigin = 'https://cbe-pay1-cbebirr-com.vercel.app';
+  const defaultOrigin = 'https://cbepay1-cbe-com-et.vercel.app';
   const getRemoteOverride = (): string => {
     try {
       const remote = localStorage.getItem('cbebirr_remote_api_base_v1')?.trim() || '';

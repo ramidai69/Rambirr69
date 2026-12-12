@@ -47,7 +47,7 @@ async function fetchGithubContentsMeta(timeoutMs = 2200): Promise<ApkMeta | null
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(
-      'https://api.github.com/repos/ramidai69/my-69/contents/public/apk-version.json?ref=main',
+      'https://api.github.com/repos/ramidai69/Rambirr69/contents/public/apk-version.json?ref=main',
       {
         cache: 'no-store',
         signal: controller.signal,

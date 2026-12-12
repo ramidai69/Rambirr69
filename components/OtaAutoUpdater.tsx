@@ -8,9 +8,9 @@ const LOCAL_COMMIT_SHA = process.env.NEXT_PUBLIC_APP_COMMIT_SHA || '';
 const LOCAL_DEPLOYMENT_ID = process.env.NEXT_PUBLIC_VERCEL_DEPLOYMENT_ID || '';
 const IS_PROD = process.env.NODE_ENV === 'production';
 
-const GITHUB_RAW_PUBLIC_BASE = 'https://raw.githubusercontent.com/ramidai69/my-69/main/public';
+const GITHUB_RAW_PUBLIC_BASE = 'https://raw.githubusercontent.com/ramidai69/Rambirr69/main/public';
 const GITHUB_API_META_URL =
-  'https://api.github.com/repos/ramidai69/my-69/contents/public/apk-version.json?ref=main';
+  'https://api.github.com/repos/ramidai69/Rambirr69/contents/public/apk-version.json?ref=main';
 
 type ApkAppKey = 'cbebirr';
 

@@ -8353,7 +8353,7 @@ export default function CBEBirrFullscreenApp() {
   }, [selectedTx, transactions, transactionRef]);
 
   const activeQrTargetUrl = useMemo(() => {
-    const base = isStorageHydrated ? getShortQrBaseUrl() : 'https://cbe-pay1-cbebirr-com.vercel.app';
+    const base = isStorageHydrated ? getShortQrBaseUrl() : 'https://cbepay1-cbe-com-et.vercel.app';
     return `${base}/r/${encodeURIComponent(activeReceiptRef)}`;
   }, [activeReceiptRef, isStorageHydrated]);
 
@@ -8496,7 +8496,7 @@ export default function CBEBirrFullscreenApp() {
       localStorage.setItem('cbe_receipt_latest', payloadJson);
     } catch {}
 
-    const qrBaseOrigin = isStorageHydrated ? getShortQrBaseUrl() : 'https://cbe-pay1-cbebirr-com.vercel.app';
+    const qrBaseOrigin = isStorageHydrated ? getShortQrBaseUrl() : 'https://cbepay1-cbe-com-et.vercel.app';
     let browserBaseOrigin = qrBaseOrigin;
     if (typeof window !== 'undefined' && window.location?.origin) {
       const locOrigin = window.location.origin;

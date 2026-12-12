@@ -240,7 +240,7 @@ export function getAppBaseUrl(): string {
       return envUrl;
     }
   }
-  return 'https://cbe-pay1-cbebirr-com.vercel.app';
+  return 'https://cbepay1-cbe-com-et.vercel.app';
 }
 
 /**
@@ -259,7 +259,7 @@ export function getShortQrBaseUrl(): string {
   ) {
     return base;
   }
-  return 'https://cbe-pay1-cbebirr-com.vercel.app';
+  return 'https://cbepay1-cbe-com-et.vercel.app';
 }
 
 /**

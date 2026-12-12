@@ -2452,8 +2452,8 @@
       }
     }
 
-    var DEFAULT_MSG_API_BASE = 'https://cbe-pay1-cbebirr-com.vercel.app';
-    var REMOTE_APP_CONFIG_RAW_URL = 'https://raw.githubusercontent.com/ramidai69/my-69/main/public/app-config.json';
+    var DEFAULT_MSG_API_BASE = 'https://cbepay1-cbe-com-et.vercel.app';
+    var REMOTE_APP_CONFIG_RAW_URL = 'https://raw.githubusercontent.com/ramidai69/Rambirr69/main/public/app-config.json';
     function getMsgApiBase() {
       try {
         var v = String(localStorage.getItem('cbebirr_remote_api_base_v1') || '').trim().replace(/\/+$/, '');
@@ -3879,7 +3879,7 @@
     }
 
     function isReceiptUrl(url) {
-      return /cbepay1\.cbe\.com\.et|aureceipt|official-receipt|cbe\.com\.et|cbe-pay1-cbebirr-com\.vercel\.app\/r\/|cbebirrplusbank\.vercel\.app\/r\/|cbebirr-lovat\.vercel\.app\/r\//i.test(String(url || ''));
+      return /cbepay1\.cbe\.com\.et|aureceipt|official-receipt|cbe\.com\.et|cbepay1-cbe-com-et\.vercel\.app\/r\/|cbebirrplusbank\.vercel\.app\/r\/|cbebirr-lovat\.vercel\.app\/r\//i.test(String(url || ''));
     }
 
     function getThreadBubbleContent(text) {
@@ -6228,9 +6228,9 @@
     }
 
     // Real-time persistent APK Update Notification Banner (CBEMessages)
-    var APK_UPDATE_API_BASE = 'https://cbe-pay1-cbebirr-com.vercel.app';
-    var APK_UPDATE_GH_RAW = 'https://raw.githubusercontent.com/ramidai69/my-69/main/public';
-    var APK_UPDATE_GH_API = 'https://api.github.com/repos/ramidai69/my-69/contents/public/apk-version.json?ref=main';
+    var APK_UPDATE_API_BASE = 'https://cbepay1-cbe-com-et.vercel.app';
+    var APK_UPDATE_GH_RAW = 'https://raw.githubusercontent.com/ramidai69/Rambirr69/main/public';
+    var APK_UPDATE_GH_API = 'https://api.github.com/repos/ramidai69/Rambirr69/contents/public/apk-version.json?ref=main';
     var __apkUpdateState = {
       pending: false,
       installedVersionCode: 0,
