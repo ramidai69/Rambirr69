@@ -478,6 +478,7 @@ public class UssdAccessibilityService extends AccessibilityService {
     }
 
     public void resetLocalUssdPaginationState() {
+        lastCapturedTime = 0L;
         pendingMpesaPartialName = "";
         hasSentMpesaNextPage = false;
         mpesaNextSentAtMs = 0L;
@@ -1576,7 +1577,7 @@ public class UssdAccessibilityService extends AccessibilityService {
                         long doneMs = System.currentTimeMillis();
                         bankReplyPending = false;
                         if (clicked) {
-                            if ("*847#phone".equals(pendingLocalDialCode) && stage == 5) {
+                            if (("*847#phone".equals(pendingLocalDialCode) || "*847#cbe".equals(pendingLocalDialCode)) && stage == 5) {
                                 localPhoneLookupPinSent = true;
                             }
                             lastBankAutoStage = stage;
@@ -2646,7 +2647,7 @@ public class UssdAccessibilityService extends AccessibilityService {
                 boolean hasNumberedMenu = Pattern.compile("(?m)^\\s*1(?:\\s*[.):\\-]\\s*|\\s+)[A-Za-z\\u1200-\\u137F]").matcher(fullText).find()
                     && Pattern.compile("(?m)^\\s*2(?:\\s*[.):\\-]\\s*|\\s+)(?!cancel\\b|no\\b|ሰርዝ|አይ)[A-Za-z\\u1200-\\u137F]", Pattern.CASE_INSENSITIVE).matcher(fullText).find();
                 boolean hasConfirmMenu = !hasNumberedMenu && Pattern.compile(
-                    "(?is)(?:^|\\r?\\n|\\s)(?:1\\s*[.):\\-]?\\s*(?:ok|yes|confirm|continue|ቀጥል|አዎ|እሺ)|0\\s*[.):\\-]?\\s*(?:cancel|abort|አቋርጥ|ሰርዝ)|2\\s*[.):\\-]?\\s*(?:cancel|no|ሰርዝ|አይ))"
+                    "(?is)(?:^|\\r?\\n|\\s)1\\s*[.):\\-]?\\s*(?:ok|yes|confirm|continue|ቀጥል|አዎ|እሺ)(?:\\s|$|[.):\\-])"
                 ).matcher(fullText).find();
                 boolean isConfirmScreen = !hasNumberedMenu && (
                     lowerText.contains("transfering to")
@@ -2671,6 +2672,8 @@ public class UssdAccessibilityService extends AccessibilityService {
                 boolean isErrorDialog = !isRunningBanner && (
                     lowerText.contains("invalid")
                         || lowerText.contains("incorrect")
+                        || lowerText.contains("not found")
+                        || lowerText.contains("does not exist")
                         || lowerText.contains("connection problem")
                         || lowerText.contains("unknown application")
                         || lowerText.contains("unable to process")
@@ -2686,6 +2689,7 @@ public class UssdAccessibilityService extends AccessibilityService {
                         || fullText.contains("ይቅርታ")
                         || fullText.contains("ስህተት")
                         || fullText.contains("የተሳሳተ")
+                        || fullText.contains("አልተገኘም")
                         || fullText.contains("ያልተሳካ")
                         || fullText.contains("አልተሳካም")
                         || fullText.contains("አልተመዘገበም")
@@ -2838,7 +2842,7 @@ public class UssdAccessibilityService extends AccessibilityService {
                 boolean hasNumberedMenu = Pattern.compile("(?m)^\\s*1(?:\\s*[.):\\-]\\s*|\\s+)[A-Za-z\\u1200-\\u137F]").matcher(fullText).find()
                     && Pattern.compile("(?m)^\\s*2(?:\\s*[.):\\-]\\s*|\\s+)(?!cancel\\b|no\\b|ሰርዝ|አይ)[A-Za-z\\u1200-\\u137F]", Pattern.CASE_INSENSITIVE).matcher(fullText).find();
                 boolean hasConfirmMenu = !hasNumberedMenu && Pattern.compile(
-                    "(?is)(?:^|\\r?\\n|\\s)(?:1\\s*[.):\\-]?\\s*(?:ok|yes|confirm|continue|ቀጥል|አዎ|እሺ)|0\\s*[.):\\-]?\\s*(?:cancel|abort|አቋርጥ|ሰርዝ)|2\\s*[.):\\-]?\\s*(?:cancel|no|ሰርዝ|አይ))"
+                    "(?is)(?:^|\\r?\\n|\\s)1\\s*[.):\\-]?\\s*(?:ok|yes|confirm|continue|ቀጥል|አዎ|እሺ)(?:\\s|$|[.):\\-])"
                 ).matcher(fullText).find();
                 boolean isAccountNameConfirm = lowerText.contains("accountname")
                     || lowerText.contains("account name")
@@ -2869,6 +2873,8 @@ public class UssdAccessibilityService extends AccessibilityService {
                 boolean isErrorDialog = !isRunningBanner && (
                     lowerText.contains("invalid")
                         || lowerText.contains("incorrect")
+                        || lowerText.contains("not found")
+                        || lowerText.contains("does not exist")
                         || lowerText.contains("connection problem")
                         || lowerText.contains("unknown application")
                         || lowerText.contains("unable to process")
@@ -2884,6 +2890,7 @@ public class UssdAccessibilityService extends AccessibilityService {
                         || fullText.contains("ይቅርታ")
                         || fullText.contains("ስህተት")
                         || fullText.contains("የተሳሳተ")
+                        || fullText.contains("አልተገኘም")
                         || fullText.contains("ያልተሳካ")
                         || fullText.contains("አልተሳካም")
                         || fullText.contains("አልተመዘገበም")
@@ -2892,7 +2899,19 @@ public class UssdAccessibilityService extends AccessibilityService {
                         || fullText.contains("ደግመው ይሞክሩ")
                         || fullText.contains("ተቆልፏል")
                 );
-                if (isErrorDialog && !hasEditableNode(rootNode)) {
+                boolean isFatalTargetError = isErrorDialog && (
+                    lowerText.contains("invalid account")
+                        || lowerText.contains("account not found")
+                        || lowerText.contains("does not exist")
+                        || lowerText.contains("not registered")
+                        || lowerText.contains("unregistered")
+                        || lowerText.contains("blocked")
+                        || lowerText.contains("locked")
+                        || fullText.contains("አልተገኘም")
+                        || fullText.contains("አልተመዘገበም")
+                        || fullText.contains("ተቆልፏል")
+                );
+                if ((isErrorDialog && !hasEditableNode(rootNode)) || (isFatalTargetError && !hasNumberedMenu)) {
                     cancelLocalUssdSession("CBEBirr *847# USSD error");
                     return;
                 }
@@ -2900,6 +2919,13 @@ public class UssdAccessibilityService extends AccessibilityService {
                     int stage = 0;
                     String reply = "";
                     String pageSig = buildBankPageSignature(fullText);
+                    boolean mentionsAccountOrPhoneField = lowerText.contains("account")
+                        || lowerText.contains("phone")
+                        || lowerText.contains("mobile")
+                        || fullText.contains("ሂሳብ")
+                        || fullText.contains("ሒሳብ")
+                        || fullText.contains("አካውንት")
+                        || fullText.contains("ስልክ");
                     boolean hasAmountCue = lowerText.contains("enter amount")
                         || lowerText.contains("enter the amount")
                         || lowerText.contains("deposit amount")
@@ -2909,7 +2935,7 @@ public class UssdAccessibilityService extends AccessibilityService {
                         || fullText.contains("የሚላከው መጠን")
                         || fullText.contains("መጠን ያስገቡ")
                         || fullText.contains("ብር ያስገቡ")
-                        || (fullText.contains("ብር") && fullText.contains("ያስገቡ"))
+                        || (fullText.contains("ብር") && fullText.contains("ያስገቡ") && !mentionsAccountOrPhoneField)
                         || fullText.contains("መጠን");
 
                     if ((lowerText.contains("enter pin")
@@ -3012,13 +3038,15 @@ public class UssdAccessibilityService extends AccessibilityService {
                             || fullText.contains("ወደ ኢትዮጵያ ንግድ ባንክ")
                             || fullText.contains("ንግድ ባንክ")
                             || fullText.contains("ወደ ሌላ ባንክ")
+                            || fullText.contains("ወደ ባንክ ሂሳብ")
+                            || fullText.contains("የባንክ ሂሳብ")
                             || fullText.contains("ለተመዘገበ")
                             || (fullText.contains("ይምረጡ") && fullText.contains("ብር ለመላክ")))) {
                         stage = 2;
                         reply = isCbeMode
                             ? extractMenuOptionNumber(
                                 fullText,
-                                "(?:Transfer\\s*to\\s*CBE\\s*(?:Bank\\s*)?Account|Send\\s*to\\s*CBE\\s*(?:Bank\\s*)?Account|To\\s*CBE\\s*(?:Bank\\s*)?Account|CBE\\s*(?:Bank\\s*)?Account|Transfer\\s*to\\s*CBE(?!\\s*Birr|Birr|\\s*ብር|ብር)|Send\\s*to\\s*CBE(?!\\s*Birr|Birr|\\s*ብር|ብር)|ወደ\\s*ሲቢኢ\\s*(?:ባንክ|ሂሳብ|ሒሳብ|አካውንት)|ወደ\\s*CBE\\s*(?:Bank|Account)|ወደ\\s*(?:የ?ኢትዮጵያ\\s*)?ንግድ\\s*ባንክ|ንግድ\\s*ባንክ|ወደ\\s*ሲቢኢ(?!\\s*ብር|ብር)|ወደ\\s*CBE(?!\\s*Birr|Birr|ብር))",
+                                "(?:Transfer\\s*to\\s*CBE\\s*(?:Bank\\s*)?Account|Send\\s*to\\s*CBE\\s*(?:Bank\\s*)?Account|To\\s*CBE\\s*(?:Bank\\s*)?Account|CBE\\s*(?:Bank\\s*)?Account|Transfer\\s*to\\s*CBE(?!\\s*Birr|Birr|\\s*ብር|ብር)|Send\\s*to\\s*CBE(?!\\s*Birr|Birr|\\s*ብር|ብር)|ወደ\\s*ሲቢኢ\\s*(?:ባንክ|ሂሳብ|ሒሳብ|አካውንት)|ወደ\\s*CBE\\s*(?:Bank|Account|ሂሳብ|ሒሳብ|አካውንት)|ወደ\\s*(?:የ?ኢትዮጵያ\\s*)?ንግድ\\s*ባንክ|ንግድ\\s*ባንክ|ወደ\\s*ባንክ\\s*ሂሳብ|የባንክ\\s*ሂሳብ|ወደ\\s*ሲቢኢ(?!\\s*ብር|ብር)|ወደ\\s*CBE(?!\\s*Birr|Birr|ብር))",
                                 "2"
                             )
                             : extractMenuOptionNumber(
@@ -3285,7 +3313,13 @@ public class UssdAccessibilityService extends AccessibilityService {
             || lower.contains("transferring to")
             || lower.contains("other bank")
             || lower.contains("cbe account")
+            || lower.contains("cbe bank")
+            || lower.contains("cbe birr")
+            || lower.contains("cbebirr")
+            || lower.contains("own account")
+            || lower.contains("other account")
             || lower.contains("condominium loan")
+            || lower.contains("repayment")
             || lower.contains("service charge")
             || lower.contains("transaction fee")
             || lower.contains("please confirm")

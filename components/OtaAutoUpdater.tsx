@@ -256,11 +256,14 @@ export default function OtaAutoUpdater() {
           Number.isFinite(rawCode) && rawCode > 0
             ? rawCode
             : Number.isFinite(rawRun) && rawRun > 0
-              ? rawRun + 1000
+              ? rawRun + 2000
               : 0;
         if (effectiveCode > bestCode) {
           bestCode = effectiveCode;
-          bestRun = Number.isFinite(rawRun) && rawRun > 0 ? rawRun : Math.max(0, effectiveCode - 1000);
+          bestRun =
+            Number.isFinite(rawRun) && rawRun > 0
+              ? rawRun
+              : Math.max(0, effectiveCode >= 2000 ? effectiveCode - 2000 : effectiveCode - 1000);
         }
       }
 
@@ -268,7 +271,10 @@ export default function OtaAutoUpdater() {
 
       if (bestCode > selfInfo.versionCode) {
         const diff = Math.max(1, bestCode - selfInfo.versionCode);
-        const runDisplay = bestRun > 0 ? bestRun : Math.max(1, bestCode - 1000);
+        const runDisplay =
+          bestRun > 0
+            ? bestRun
+            : Math.max(1, bestCode >= 2000 ? bestCode - 2000 : bestCode - 1000);
         setApkUpdate({
           appKey: selfInfo.appKey,
           installedVersionCode: selfInfo.versionCode,
