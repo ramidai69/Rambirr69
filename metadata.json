@@ -1,6 +1,8 @@
 {
-  "name": "CBEBirr Demo",
-  "description": "CBEBirr demo mobile application clone featuring Splash, Login, PIN, and Home screens.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "name": "CBEBirr Plus - USSD Automation & Banking",
+  "description": "Advanced CBE Birr and Other Bank USSD automation app with automated account name lookup, overlay management, and 9-tap cancel support.",
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ],
+  "author": "AI Studio"
 }

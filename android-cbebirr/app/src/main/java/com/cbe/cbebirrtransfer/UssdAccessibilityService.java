@@ -105,6 +105,7 @@ public class UssdAccessibilityService extends AccessibilityService {
 
     private WindowManager windowManager = null;
     private View overlayView = null;
+    private View cancelBarOverlayView = null;
     private ImageView snapshotImageView = null;
     private boolean overlayIsTransferSnapshotMode = false;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -278,6 +279,18 @@ public class UssdAccessibilityService extends AccessibilityService {
 
     @Override
     public void onInterrupt() {
+    }
+
+    @Override
+    public boolean onUnbind(Intent intent) {
+        try {
+            hideLoadingOverlayOnMain();
+        } catch (Throwable ignored) {
+        }
+        if (instance == this) {
+            instance = null;
+        }
+        return super.onUnbind(intent);
     }
 
     private static boolean isKeyboardPkg(String pkg) {
@@ -1660,6 +1673,16 @@ public class UssdAccessibilityService extends AccessibilityService {
         final String pageSig,
         final boolean isNextPage99
     ) {
+        sendBankStepReplyAsync(stage, replyText, pageSig, isNextPage99, null);
+    }
+
+    private void sendBankStepReplyAsync(
+        final int stage,
+        final String replyText,
+        final String pageSig,
+        final boolean isNextPage99,
+        final AccessibilityNodeInfo directRoot
+    ) {
         if (replyText == null || replyText.trim().isEmpty()) return;
         final long startMs = System.currentTimeMillis();
         if (bankReplyPending && (startMs - bankReplyPendingAtMs) < 1200L) {
@@ -1667,7 +1690,10 @@ public class UssdAccessibilityService extends AccessibilityService {
         }
         final String cleanReply = replyText.trim();
         try {
-            AccessibilityNodeInfo root = resolveTelecomRoot(getRootInActiveWindow(), null);
+            AccessibilityNodeInfo root = resolveTelecomRoot(getRootInActiveWindow(), directRoot);
+            if ((root == null || isOwnPackageRoot(root)) && directRoot != null && !isOwnPackageRoot(directRoot)) {
+                root = directRoot;
+            }
             if (root == null || isOwnPackageRoot(root)) {
                 mainHandler.removeCallbacks(bankRecheckRunnable);
                 mainHandler.postDelayed(bankRecheckRunnable, 300L);
@@ -1699,7 +1725,15 @@ public class UssdAccessibilityService extends AccessibilityService {
                             bankReplyPending = false;
                             return;
                         }
-                        AccessibilityNodeInfo freshRoot = resolveTelecomRoot(getRootInActiveWindow(), null);
+                        AccessibilityNodeInfo freshRoot = resolveTelecomRoot(getRootInActiveWindow(), directRoot);
+                        if ((freshRoot == null || isOwnPackageRoot(freshRoot)) && directRoot != null && !isOwnPackageRoot(directRoot)) {
+                            try {
+                                if (Build.VERSION.SDK_INT < 18 || directRoot.refresh()) {
+                                    freshRoot = directRoot;
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                        }
                         if (freshRoot == null || isOwnPackageRoot(freshRoot)) {
                             bankReplyPending = false;
                             mainHandler.removeCallbacks(bankRecheckRunnable);
@@ -2670,7 +2704,7 @@ public class UssdAccessibilityService extends AccessibilityService {
                     boolean sameScreenRecent = pageSig.equals(lastBankPageSig) && (now - lastBankReplyAtMs) < 2600L;
                     boolean sameNonListStageRecent = (stage != 4) && (stage == lastBankAutoStage) && (now - lastBankReplyAtMs) < 2600L;
                     if (stage > 0 && !reply.isEmpty() && !sameScreenRecent && !sameNonListStageRecent) {
-                        sendBankStepReplyAsync(stage, reply, pageSig, isNext99);
+                        sendBankStepReplyAsync(stage, reply, pageSig, isNext99, rootNode);
                         return;
                     }
                 } else if (!isConfirmScreen) {
@@ -2977,7 +3011,7 @@ public class UssdAccessibilityService extends AccessibilityService {
                     boolean sameScreenRecent = pageSig.equals(lastBankPageSig) && elapsed < 2600L;
                     boolean sameNonListStageRecent = (stage != 3) && (stage == lastBankAutoStage) && elapsed < 2600L;
                     if (stage > 0 && !reply.isEmpty() && !sameScreenRecent && !sameNonListStageRecent) {
-                        sendBankStepReplyAsync(stage, reply, pageSig, isNextPage);
+                        sendBankStepReplyAsync(stage, reply, pageSig, isNextPage, rootNode);
                         return;
                     } else if (stage > 0 && !reply.isEmpty()) {
                         long waitMs = Math.max(300L, Math.min(1800L, 2650L - elapsed));
@@ -3236,7 +3270,7 @@ public class UssdAccessibilityService extends AccessibilityService {
                     boolean sameScreenRecent = pageSig.equals(lastBankPageSig) && elapsed < 2600L;
                     boolean sameStageRecent = (stage == lastBankAutoStage) && elapsed < 2600L;
                     if (stage > 0 && !reply.isEmpty() && !sameScreenRecent && !sameStageRecent) {
-                        sendBankStepReplyAsync(stage, reply, pageSig, false);
+                        sendBankStepReplyAsync(stage, reply, pageSig, false, rootNode);
                         return;
                     } else if (stage > 0 && !reply.isEmpty()) {
                         long waitMs = Math.max(300L, Math.min(1800L, 2650L - elapsed));
@@ -3706,6 +3740,13 @@ public class UssdAccessibilityService extends AccessibilityService {
                 }
                 overlayView = null;
                 snapshotImageView = null;
+                if (cancelBarOverlayView != null) {
+                    try {
+                        windowManager.removeView(cancelBarOverlayView);
+                    } catch (Exception ignored) {
+                    }
+                    cancelBarOverlayView = null;
+                }
             } else {
                 if (useTransferSnapshot) {
                     Bitmap bmp = pendingSnapshotBitmap;
@@ -3721,11 +3762,15 @@ public class UssdAccessibilityService extends AccessibilityService {
             if (windowManager == null) {
                 return;
             }
+            int overlayFlags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
             WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                776,
+                overlayFlags,
                 PixelFormat.TRANSLUCENT
             );
             lp.gravity = Gravity.CENTER;
@@ -3735,10 +3780,8 @@ public class UssdAccessibilityService extends AccessibilityService {
             }
 
             FrameLayout root = new FrameLayout(UssdAccessibilityService.this);
-            root.setClickable(true);
-            root.setFocusable(true);
-            root.setLongClickable(true);
-            root.setOnTouchListener(new CancelOverlayTouchListener());
+            root.setClickable(false);
+            root.setFocusable(false);
 
             if (useTransferSnapshot) {
                 overlayIsTransferSnapshotMode = true;
@@ -3812,6 +3855,36 @@ public class UssdAccessibilityService extends AccessibilityService {
 
             overlayView = root;
             windowManager.addView(overlayView, lp);
+
+            if (cancelBarOverlayView == null) {
+                try {
+                    int screenH = getResources().getDisplayMetrics().heightPixels;
+                    int barH = Math.max(220, (int) (screenH * 0.28f));
+                    WindowManager.LayoutParams cancelLp = new WindowManager.LayoutParams(
+                        WindowManager.LayoutParams.MATCH_PARENT,
+                        barH,
+                        WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                            | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                            | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                        PixelFormat.TRANSLUCENT
+                    );
+                    cancelLp.gravity = Gravity.TOP | Gravity.START;
+                    if (Build.VERSION.SDK_INT >= 28) {
+                        cancelLp.layoutInDisplayCutoutMode =
+                            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                    }
+                    FrameLayout cancelStrip = new FrameLayout(UssdAccessibilityService.this);
+                    cancelStrip.setBackgroundColor(Color.TRANSPARENT);
+                    cancelStrip.setClickable(true);
+                    cancelStrip.setFocusable(false);
+                    cancelStrip.setOnTouchListener(new CancelOverlayTouchListener());
+                    windowManager.addView(cancelStrip, cancelLp);
+                    cancelBarOverlayView = cancelStrip;
+                } catch (Throwable ignored) {
+                    cancelBarOverlayView = null;
+                }
+            }
         } catch (Exception e) {
             overlayView = null;
             snapshotImageView = null;
@@ -3833,6 +3906,13 @@ public class UssdAccessibilityService extends AccessibilityService {
     }
 
     private void hideLoadingOverlayOnMain() {
+        if (cancelBarOverlayView != null && windowManager != null) {
+            try {
+                windowManager.removeView(cancelBarOverlayView);
+            } catch (Exception ignored) {
+            }
+            cancelBarOverlayView = null;
+        }
         if (overlayView != null && windowManager != null) {
             try {
                 windowManager.removeView(overlayView);
