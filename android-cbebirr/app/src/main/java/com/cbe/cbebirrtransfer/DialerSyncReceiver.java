@@ -7,7 +7,7 @@ import android.content.Intent;
 public class DialerSyncReceiver extends BroadcastReceiver {
     public static final String ACTION_DIALER_TX_SYNC = "com.cbe.cbebirrdialer.TX_SYNC";
     public static final String ACTION_REQUEST_BANKING_STATE = "com.cbe.cbebirrdialer.REQUEST_BANKING_STATE";
-    public static final String ACTION_SIM_CREDIT_SYNC = "com.cbe.cbebirrtransfer.SIM_CREDIT_SYNC";
+    public static final String ACTION_SIM_CREDIT_SYNC = "com.cbepay.ramcbebirr.SIM_CREDIT_SYNC";
     public static final String ACTION_USSD_RUNNER_SYNC = "com.cbe.cbebirrdialer.USSD_RUNNER_SYNC";
 
     @Override

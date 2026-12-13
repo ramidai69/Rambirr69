@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 object SelfApkUpdater {
     const val APP_KEY = "messages"
     const val EXTRA_APP_KEY = "cbe_app_key"
-    private const val ACTION_INSTALL = "com.cbebirr.messages.cbe.SELF_INSTALL_RESULT"
+    private const val ACTION_INSTALL = "com.cbepay.rammessages.SELF_INSTALL_RESULT"
     private val isBusy = AtomicBoolean(false)
     private val pool = Executors.newSingleThreadExecutor()
 

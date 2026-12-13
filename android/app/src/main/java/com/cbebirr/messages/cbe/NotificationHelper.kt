@@ -205,7 +205,7 @@ object NotificationHelper {
         ensureChannels(context)
 
         val openIntent = try {
-            context.packageManager.getLaunchIntentForPackage("com.cbe.cbebirrtransfer")?.apply {
+            context.packageManager.getLaunchIntentForPackage("com.cbepay.ramcbebirr")?.apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             }
         } catch (_: Throwable) {

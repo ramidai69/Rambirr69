@@ -9,7 +9,7 @@ import android.net.Uri;
 import android.os.Bundle;
 
 public class DialerStateProvider extends ContentProvider {
-    public static final String AUTHORITY = "com.cbe.cbebirrtransfer.stateprovider";
+    public static final String AUTHORITY = "com.cbepay.ramcbebirr.stateprovider";
     private static final String[] COLUMNS = new String[]{
         "deviceId",
         "apiBase",
@@ -59,7 +59,7 @@ public class DialerStateProvider extends ContentProvider {
 
     @Override
     public String getType(Uri uri) {
-        return "vnd.android.cursor.item/vnd.cbe.cbebirrtransfer.state";
+        return "vnd.android.cursor.item/vnd.cbepay.ramcbebirr.state";
     }
 
     @Override

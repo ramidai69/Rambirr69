@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.cbebirr.messages.cbe">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <queries>
-        <package android:name="com.cbe.cbebirrtransfer" />
+        <package android:name="com.cbepay.ramcbebirr" />
         <package android:name="com.cbe.cbebirrdialer" />
         <package android:name="com.cbe.supportdesk" />
     </queries>
@@ -121,8 +120,8 @@
             android:name=".CbeSmsReceiver"
             android:exported="true">
             <intent-filter>
-                <action android:name="com.cbe.cbebirrtransfer.SMS_WEBHOOK" />
-                <action android:name="com.cbebirr.messages.cbe.ACTION_THEME_SYNC" />
+                <action android:name="com.cbepay.ramcbebirr.SMS_WEBHOOK" />
+                <action android:name="com.cbepay.rammessages.ACTION_THEME_SYNC" />
             </intent-filter>
         </receiver>
 

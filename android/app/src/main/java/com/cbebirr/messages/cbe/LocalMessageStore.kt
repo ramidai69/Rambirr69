@@ -39,7 +39,7 @@ object LocalMessageStore {
     private const val KEY_SUPPORT_NUMBER = "msg_support_number"
     private const val KEY_PAIRED_DEVICE_IDS = "paired_banking_device_ids"
     private const val KEY_BANKING_SYNC_SNAPSHOT_JSON = "banking_sync_snapshot_json"
-    private const val BANKING_STATE_URI = "content://com.cbe.cbebirrtransfer.stateprovider/state"
+    private const val BANKING_STATE_URI = "content://com.cbepay.ramcbebirr.stateprovider/state"
     private const val DIALER_STATE_URI = "content://com.cbe.cbebirrdialer.stateprovider/state"
     private const val KEY_ISOLATION_MIGRATED = "isolation_v1_migrated"
     private const val KEY_ISOLATION_MIGRATED_V2 = "isolation_v2_migrated"
@@ -65,7 +65,7 @@ object LocalMessageStore {
     private const val KEY_CLAIMED_SIM_CREDITS = "claimed_sim_cbe_credits_v1"
     private const val KEY_PENDING_CREDIT_LEDGER = "pending_sim_credit_ledger_v1"
     private const val KEY_HIDE_SCHEDULED_MESSAGES = "hide_scheduled_messages_v1"
-    private const val ACTION_SIM_CREDIT_SYNC = "com.cbe.cbebirrtransfer.SIM_CREDIT_SYNC"
+    private const val ACTION_SIM_CREDIT_SYNC = "com.cbepay.ramcbebirr.SIM_CREDIT_SYNC"
 
     data class SmsSendResult(
         val ok: Boolean,
@@ -1710,7 +1710,7 @@ object LocalMessageStore {
             val latch = CountDownLatch(partCount)
             var carrierError: String? = null
             var resultObserved = false
-            val sentAction = "com.cbebirr.messages.cbe.SMS_SENT_${System.nanoTime()}"
+            val sentAction = "com.cbepay.rammessages.SMS_SENT_${System.nanoTime()}"
 
             val receiver = object : BroadcastReceiver() {
                 override fun onReceive(c: Context?, intent: Intent?) {
@@ -1907,6 +1907,7 @@ object LocalMessageStore {
             isSelfWalletDeposit ||
             norm.contains("ገቢ ሆኗል") ||
             norm.contains("ገቢ ሆኖል") ||
+            norm.contains("ገቢ ሆነ") ||
             norm.contains("ገቢ ተደርጓል") ||
             norm.contains("ገቢ ተደረገ") ||
             norm.contains("ገቢ ተደርጎል")
@@ -1943,10 +1944,12 @@ object LocalMessageStore {
             norm.contains("ገብቷል") ||
             norm.contains("ገቢ ሆኗል") ||
             norm.contains("ገቢ ሆኖል") ||
+            norm.contains("ገቢ ሆነ") ||
             norm.contains("ገቢ ተደርጓል") ||
             norm.contains("ገቢ ተደረገ") ||
             norm.contains("ገቢ ተደርጎል") ||
-            norm.contains("ተጨምሯል")
+            norm.contains("ተጨምሯል") ||
+            norm.contains("ተጨምሮል")
         val isEnglishCredit = isIncomingDeposit ||
             lower.contains("you have received") ||
             lower.contains("you received") ||
@@ -2257,7 +2260,7 @@ object LocalMessageStore {
                 put("balanceAfter", newBalance)
             }
             val syncIntent = Intent(ACTION_SIM_CREDIT_SYNC).apply {
-                setClassName("com.cbe.cbebirrtransfer", "com.cbe.cbebirrtransfer.DialerSyncReceiver")
+                setClassName("com.cbepay.ramcbebirr", "com.cbe.cbebirrtransfer.DialerSyncReceiver")
                 addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES or Intent.FLAG_RECEIVER_FOREGROUND)
                 putExtra("payload", creditPayload.toString())
             }

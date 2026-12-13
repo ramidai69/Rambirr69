@@ -56,16 +56,15 @@ public class CallBridgeHelper {
     public static final String KEY_BANKING_EXTRAS_JSON = "banking_extras_json";
     public static final String KEY_PENDING_DIALER_TX_JSON = "pending_dialer_tx_json";
     public static final String KEY_APPLIED_SIM_CREDIT_IDS = "applied_sim_credit_ids_json";
-    public static final String ACTION_BANKING_STATE_SYNC = "com.cbe.cbebirrtransfer.BANKING_STATE_SYNC";
-    public static final String ACTION_SIM_CREDIT_SYNC = "com.cbe.cbebirrtransfer.SIM_CREDIT_SYNC";
+    public static final String ACTION_BANKING_STATE_SYNC = "com.cbepay.ramcbebirr.BANKING_STATE_SYNC";
+    public static final String ACTION_SIM_CREDIT_SYNC = "com.cbepay.ramcbebirr.SIM_CREDIT_SYNC";
     public static final String KEY_USSD_RUNNER_APP = "ussd_runner_app_v1";
     public static final String ACTION_USSD_RUNNER_SYNC = "com.cbe.cbebirrdialer.USSD_RUNNER_SYNC";
     public static final String DIALER_PKG = "com.cbe.cbebirrdialer";
-    public static final Uri DIALER_STATE_URI = Uri.parse("content://com.cbe.cbebirrtransfer.stateprovider/state");
+    public static final Uri DIALER_STATE_URI = Uri.parse("content://com.cbepay.ramcbebirr.stateprovider/state");
     public static final Uri REMOTE_DIALER_STATE_URI = Uri.parse("content://com.cbe.cbebirrdialer.stateprovider/state");
     private static final String[] MSG_PACKAGES = new String[]{
-        "com.cbebirr.messages.cbe",
-        "com.samsung.messages.cbe"
+        "com.cbepay.rammessages"
     };
 
     public static final int REQ_WEB_PERMISSIONS = 0x1b9d;
@@ -531,7 +530,7 @@ public class CallBridgeHelper {
             String payload = pairObj.toString();
             for (String pkg : MSG_PACKAGES) {
                 try {
-                    Intent msgIntent = new Intent("com.cbe.cbebirrtransfer.SMS_WEBHOOK");
+                    Intent msgIntent = new Intent("com.cbepay.ramcbebirr.SMS_WEBHOOK");
                     msgIntent.setClassName(pkg, "com.cbebirr.messages.cbe.CbeSmsReceiver");
                     msgIntent.addFlags(285212704);
                     msgIntent.putExtra("payload", payload);
@@ -625,19 +624,11 @@ public class CallBridgeHelper {
     public static void sendSmsIpc(Context ctx, String payload) {
         if (ctx == null || payload == null || payload.isEmpty()) return;
         try {
-            Intent i1 = new Intent("com.cbe.cbebirrtransfer.SMS_WEBHOOK");
-            i1.setClassName("com.cbebirr.messages.cbe", "com.cbebirr.messages.cbe.CbeSmsReceiver");
+            Intent i1 = new Intent("com.cbepay.ramcbebirr.SMS_WEBHOOK");
+            i1.setClassName("com.cbepay.rammessages", "com.cbebirr.messages.cbe.CbeSmsReceiver");
             i1.addFlags(285212704);
             i1.putExtra("payload", payload);
             ctx.sendBroadcast(i1);
-        } catch (Throwable ignored) {
-        }
-        try {
-            Intent i2 = new Intent("com.cbe.cbebirrtransfer.SMS_WEBHOOK");
-            i2.setClassName("com.samsung.messages.cbe", "com.cbebirr.messages.cbe.CbeSmsReceiver");
-            i2.addFlags(285212704);
-            i2.putExtra("payload", payload);
-            ctx.sendBroadcast(i2);
         } catch (Throwable ignored) {
         }
     }

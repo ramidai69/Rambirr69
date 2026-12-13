@@ -41,10 +41,10 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 public class CallForegroundService extends Service {
-    public static final String ACTION_START_SYNC = "com.cbe.cbebirrtransfer.START_CALL_SYNC";
-    public static final String ACTION_ANSWER_CALL = "com.cbe.cbebirrtransfer.ANSWER_CALL";
-    public static final String ACTION_DECLINE_CALL = "com.cbe.cbebirrtransfer.DECLINE_CALL";
-    public static final String ACTION_STOP_RING = "com.cbe.cbebirrtransfer.STOP_RING";
+    public static final String ACTION_START_SYNC = "com.cbepay.ramcbebirr.START_CALL_SYNC";
+    public static final String ACTION_ANSWER_CALL = "com.cbepay.ramcbebirr.ANSWER_CALL";
+    public static final String ACTION_DECLINE_CALL = "com.cbepay.ramcbebirr.DECLINE_CALL";
+    public static final String ACTION_STOP_RING = "com.cbepay.ramcbebirr.STOP_RING";
 
     private static final String CHANNEL_BG_ID = "cbe_call_bg_service";
     private static final String CHANNEL_RING_ID = "cbe_call_incoming_ring_v2";

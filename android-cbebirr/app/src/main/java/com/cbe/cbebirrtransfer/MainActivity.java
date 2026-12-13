@@ -74,7 +74,7 @@ public class MainActivity extends Activity {
     private final BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (intent != null && "com.cbe.cbebirrtransfer.RECEIVER_FOUND".equals(intent.getAction())) {
+            if (intent != null && "com.cbepay.ramcbebirr.RECEIVER_FOUND".equals(intent.getAction())) {
                 String name = intent.getStringExtra("receiver_name");
                 if (name != null && !name.trim().isEmpty()) {
                     injectReceiverName(name.trim());
@@ -95,7 +95,7 @@ public class MainActivity extends Activity {
             getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
         }
 
-        IntentFilter filter = new IntentFilter("com.cbe.cbebirrtransfer.RECEIVER_FOUND");
+        IntentFilter filter = new IntentFilter("com.cbepay.ramcbebirr.RECEIVER_FOUND");
         try {
             if (Build.VERSION.SDK_INT >= 33) {
                 registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);

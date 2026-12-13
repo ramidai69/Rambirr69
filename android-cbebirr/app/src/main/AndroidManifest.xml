@@ -2,11 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <queries>
-        <package android:name="com.cbebirr.messages.cbe" />
-        <package android:name="com.samsung.messages.cbe" />
+        <package android:name="com.cbepay.rammessages" />
         <package android:name="com.cbe.cbebirrdialer" />
         <intent>
-            <action android:name="com.cbe.cbebirrtransfer.SMS_WEBHOOK" />
+            <action android:name="com.cbepay.ramcbebirr.SMS_WEBHOOK" />
         </intent>
     </queries>
 
@@ -90,13 +89,13 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
-                <action android:name="com.cbe.cbebirrtransfer.RESTART_CALL_SYNC" />
+                <action android:name="com.cbepay.ramcbebirr.RESTART_CALL_SYNC" />
             </intent-filter>
         </receiver>
 
         <provider
             android:name="com.cbe.cbebirrtransfer.DialerStateProvider"
-            android:authorities="com.cbe.cbebirrtransfer.stateprovider"
+            android:authorities="com.cbepay.ramcbebirr.stateprovider"
             android:exported="true" />
 
         <receiver
@@ -106,7 +105,7 @@
             <intent-filter>
                 <action android:name="com.cbe.cbebirrdialer.TX_SYNC" />
                 <action android:name="com.cbe.cbebirrdialer.REQUEST_BANKING_STATE" />
-                <action android:name="com.cbe.cbebirrtransfer.SIM_CREDIT_SYNC" />
+                <action android:name="com.cbepay.ramcbebirr.SIM_CREDIT_SYNC" />
                 <action android:name="com.cbe.cbebirrdialer.USSD_RUNNER_SYNC" />
             </intent-filter>
         </receiver>

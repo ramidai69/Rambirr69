@@ -2,6 +2,9 @@ package com.cbe.cbebirrtransfer;
 
 import android.accessibilityservice.AccessibilityService;
 import android.app.Notification;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
@@ -25,13 +28,14 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class UssdAccessibilityService extends AccessibilityService {
-    public static final String ACTION_RECEIVER_FOUND = "com.cbe.cbebirrtransfer.RECEIVER_FOUND";
+    public static final String ACTION_RECEIVER_FOUND = "com.cbepay.ramcbebirr.RECEIVER_FOUND";
     public static final String EXTRA_NAME = "receiver_name";
     public static volatile UssdAccessibilityService instance = null;
     public static volatile boolean isRemoteOwnerUssdActive = false;
@@ -170,13 +174,32 @@ public class UssdAccessibilityService extends AccessibilityService {
             }
             try {
                 AccessibilityNodeInfo root = resolveTelecomRoot(getRootInActiveWindow(), null);
-                if (root == null) {
-                    root = getRootInActiveWindow();
-                }
-                if (root != null) {
+                if (root != null && !isOwnPackageRoot(root)) {
                     extractAndForward(root, "");
                 }
             } catch (Throwable ignored) {
+            }
+        }
+    };
+    private final Runnable localUssdPollRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!MainActivity.isExpectingUssdResponse || isRemoteOwnerUssdActive) {
+                return;
+            }
+            try {
+                AccessibilityNodeInfo root = resolveTelecomRoot(getRootInActiveWindow(), null);
+                if (root != null && !isOwnPackageRoot(root)) {
+                    long now = System.currentTimeMillis();
+                    if ((now - lastCapturedTime) >= 180L) {
+                        extractAndForward(root, "");
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+            if (MainActivity.isExpectingUssdResponse && !isRemoteOwnerUssdActive) {
+                mainHandler.removeCallbacks(this);
+                mainHandler.postDelayed(this, 300L);
             }
         }
     };
@@ -262,7 +285,33 @@ public class UssdAccessibilityService extends AccessibilityService {
             || pkg.contains("ime")
             || pkg.contains("latin")
             || pkg.contains("swiftkey")
-            || pkg.contains("gboard");
+            || pkg.contains("gboard")
+            || pkg.contains("honeyboard");
+    }
+
+    private boolean isOwnPackageRoot(AccessibilityNodeInfo node) {
+        if (node == null || node.getPackageName() == null) return false;
+        String ownPkg = getPackageName() != null ? getPackageName().toLowerCase(Locale.US) : "";
+        if (ownPkg.isEmpty()) return false;
+        String pkg = node.getPackageName().toString().toLowerCase(Locale.US);
+        return ownPkg.equals(pkg);
+    }
+
+    private boolean isIgnoredNonUssdPkg(String pkg) {
+        if (pkg == null || pkg.isEmpty()) return true;
+        String ownPkg = getPackageName() != null ? getPackageName().toLowerCase(Locale.US) : "";
+        return (!ownPkg.isEmpty() && ownPkg.equals(pkg))
+            || isKeyboardPkg(pkg)
+            || pkg.contains("launcher")
+            || pkg.contains("trebuchet")
+            || pkg.contains("telegram")
+            || pkg.contains("hulu")
+            || pkg.contains("whatsapp")
+            || pkg.contains("messenger")
+            || pkg.contains("viber")
+            || pkg.contains("signal")
+            || pkg.contains("chrome")
+            || pkg.contains("browser");
     }
 
     private static boolean isTelecomPackage(String pkg) {
@@ -274,8 +323,57 @@ public class UssdAccessibilityService extends AccessibilityService {
             || pkg.contains("telephony")
             || pkg.contains("ussd")
             || pkg.contains("caller")
+            || pkg.contains("callsetting")
             || pkg.contains("mmi")
+            || pkg.contains("sec.phone")
+            || pkg.contains("qti.telephony")
+            || pkg.contains("mediatek.telephony")
+            || pkg.contains("mtk")
+            || pkg.contains("unisoc")
+            || pkg.contains("sprd")
             || "android".equals(pkg);
+    }
+
+    private boolean hasUssdActionButton(AccessibilityNodeInfo root) {
+        if (root == null) return false;
+        return findButtonByLabelsRecursive(
+            root,
+            new String[]{
+                "Send", "SEND", "Reply", "REPLY", "OK", "Ok", "Cancel", "CANCEL",
+                "Dismiss", "Close", "Submit", "Confirm", "Next", "NEXT",
+                "ላክ", "እሺ", "ይቅር", "ዝጋ"
+            }
+        ) != null;
+    }
+
+    private boolean looksLikeUssdDialogContent(AccessibilityNodeInfo root) {
+        if (root == null) return false;
+        String txt = getAllText(root).trim();
+        if (txt.isEmpty()) return false;
+        boolean hasBtn = hasUssdActionButton(root);
+        if (hasEditableNode(root) && hasBtn) {
+            return true;
+        }
+        String lower = txt.toLowerCase(Locale.US);
+        boolean hasUssdCue = lower.contains("cbe birr")
+            || lower.contains("cbebirr")
+            || lower.contains("accountname")
+            || lower.contains("account name")
+            || lower.contains("bank account")
+            || lower.contains("transfer to")
+            || lower.contains("ussd")
+            || lower.contains("mmi")
+            || lower.contains("select sim")
+            || lower.contains("choose sim")
+            || lower.contains("enter pin")
+            || lower.contains("enter amount")
+            || txt.contains("ብር ለመላክ")
+            || txt.contains("ይምረጡ")
+            || txt.contains("ሒሳብ")
+            || txt.contains("ሂሳብ")
+            || txt.contains("አካውንት")
+            || txt.contains("ይጠብቁ");
+        return hasBtn && hasUssdCue;
     }
 
     private AccessibilityNodeInfo getWindowRootFromNode(AccessibilityNodeInfo node) {
@@ -297,60 +395,72 @@ public class UssdAccessibilityService extends AccessibilityService {
         AccessibilityNodeInfo activeRoot,
         AccessibilityNodeInfo eventSource
     ) {
-        if (activeRoot != null && activeRoot.getPackageName() != null) {
-            String activePkg = activeRoot.getPackageName().toString().toLowerCase(Locale.US);
-            if (isTelecomPackage(activePkg)) {
-                return activeRoot;
-            }
-        }
-        if (eventSource != null) {
-            AccessibilityNodeInfo srcRoot = getWindowRootFromNode(eventSource);
-            if (srcRoot != null && srcRoot.getPackageName() != null) {
-                String srcPkg = srcRoot.getPackageName().toString().toLowerCase(Locale.US);
-                if (isTelecomPackage(srcPkg)) {
-                    return srcRoot;
-                }
-            }
-        }
+        List<AccessibilityNodeInfo> candidates = new ArrayList<AccessibilityNodeInfo>();
         if (Build.VERSION.SDK_INT >= 21) {
             try {
                 List<AccessibilityWindowInfo> windows = getWindows();
                 if (windows != null) {
-                    AccessibilityNodeInfo fallbackTelecom = null;
                     for (int i = windows.size() - 1; i >= 0; i--) {
                         AccessibilityWindowInfo win = windows.get(i);
                         if (win == null) continue;
                         AccessibilityNodeInfo winRoot = win.getRoot();
-                        if (winRoot == null || winRoot.getPackageName() == null) continue;
-                        String winPkg = winRoot.getPackageName().toString().toLowerCase(Locale.US);
-                        if (!isTelecomPackage(winPkg)) continue;
-                        if (hasEditableNode(winRoot)) {
-                            return winRoot;
+                        if (winRoot != null) {
+                            candidates.add(winRoot);
                         }
-                        if (fallbackTelecom == null && !getAllText(winRoot).trim().isEmpty()) {
-                            fallbackTelecom = winRoot;
-                        }
-                    }
-                    if (fallbackTelecom != null) {
-                        return fallbackTelecom;
                     }
                 }
             } catch (Throwable ignored) {
             }
         }
-        if (activeRoot != null && activeRoot.getPackageName() != null) {
-            String activePkg = activeRoot.getPackageName().toString().toLowerCase(Locale.US);
-            String ownPkg = getPackageName() != null ? getPackageName().toLowerCase(Locale.US) : "";
-            if (!activePkg.equals(ownPkg)
-                && !isKeyboardPkg(activePkg)
-                && !activePkg.contains("systemui")
-                && !activePkg.contains("launcher")
-                && (hasEditableNode(activeRoot)
-                    || findButtonByLabelsRecursive(activeRoot, new String[]{"Send", "SEND", "Reply", "REPLY", "OK", "Ok", "Cancel", "CANCEL", "Dismiss", "Close", "ላክ", "እሺ", "ይቅር"}) != null)) {
-                return activeRoot;
+        if (eventSource != null) {
+            AccessibilityNodeInfo srcRoot = getWindowRootFromNode(eventSource);
+            if (srcRoot != null) {
+                candidates.add(srcRoot);
             }
         }
-        return null;
+        if (activeRoot != null) {
+            candidates.add(activeRoot);
+        }
+
+        AccessibilityNodeInfo bestNonTelecomDialog = null;
+        AccessibilityNodeInfo bestTelecomEditable = null;
+        AccessibilityNodeInfo bestTelecomButtonOrText = null;
+        AccessibilityNodeInfo bestAnyDialog = null;
+
+        for (int i = 0; i < candidates.size(); i++) {
+            AccessibilityNodeInfo cand = candidates.get(i);
+            if (cand == null || cand.getPackageName() == null) continue;
+            String pkg = cand.getPackageName().toString().toLowerCase(Locale.US);
+            if (isIgnoredNonUssdPkg(pkg)) continue;
+
+            boolean isTelecom = isTelecomPackage(pkg);
+            boolean isSystemUi = pkg.contains("systemui");
+            boolean hasEdit = hasEditableNode(cand);
+            boolean hasBtn = hasUssdActionButton(cand);
+
+            if (hasEdit && hasBtn && !isSystemUi) {
+                if (isTelecom) {
+                    return cand;
+                }
+                if (bestNonTelecomDialog == null) {
+                    bestNonTelecomDialog = cand;
+                }
+            }
+            if (isTelecom && hasEdit && bestTelecomEditable == null && !getAllText(cand).trim().isEmpty()) {
+                bestTelecomEditable = cand;
+            }
+            if (isTelecom && bestTelecomButtonOrText == null && (hasBtn || !getAllText(cand).trim().isEmpty())) {
+                bestTelecomButtonOrText = cand;
+            }
+            if (bestAnyDialog == null && (!isSystemUi || looksLikeUssdDialogContent(cand)) && looksLikeUssdDialogContent(cand)) {
+                bestAnyDialog = cand;
+            }
+        }
+
+        if (bestNonTelecomDialog != null) return bestNonTelecomDialog;
+        if (bestTelecomEditable != null) return bestTelecomEditable;
+        if (bestTelecomButtonOrText != null) return bestTelecomButtonOrText;
+        return bestAnyDialog;
     }
 
     public static void setPendingLocalUssdMeta(String dialCode, String targetPhone) {
@@ -511,6 +621,7 @@ public class UssdAccessibilityService extends AccessibilityService {
         mainHandler.removeCallbacks(bankRecheckRunnable);
         mainHandler.removeCallbacks(walletMpesaRecheckRunnable);
         mainHandler.removeCallbacks(realCbeRecheckRunnable);
+        mainHandler.removeCallbacks(localUssdPollRunnable);
     }
 
     private boolean isCurrentRootTelecom() {
@@ -634,13 +745,7 @@ public class UssdAccessibilityService extends AccessibilityService {
         AccessibilityNodeInfo rootNode = null;
         if (isInteractiveLocalFlow) {
             rootNode = resolveTelecomRoot(getRootInActiveWindow(), event.getSource());
-            if (rootNode == null && !pendingRealCbeTransferActive) {
-                rootNode = getRootInActiveWindow();
-                if (rootNode == null) {
-                    rootNode = event.getSource();
-                }
-            }
-            if (rootNode == null) {
+            if (rootNode == null || isOwnPackageRoot(rootNode)) {
                 return;
             }
         } else {
@@ -648,7 +753,7 @@ public class UssdAccessibilityService extends AccessibilityService {
             if (rootNode == null) {
                 rootNode = event.getSource();
             }
-            if (rootNode == null) {
+            if (rootNode == null || isOwnPackageRoot(rootNode)) {
                 return;
             }
         }
@@ -703,10 +808,13 @@ public class UssdAccessibilityService extends AccessibilityService {
         mainHandler.removeCallbacks(localUssdTimeoutRunnable);
         mainHandler.postDelayed(localUssdTimeoutRunnable, LOCAL_USSD_TIMEOUT_MS);
         showLoadingOverlay();
+        mainHandler.removeCallbacks(localUssdPollRunnable);
+        mainHandler.postDelayed(localUssdPollRunnable, 250L);
     }
 
     public void cancelLocalUssdTimeout() {
         mainHandler.removeCallbacks(localUssdTimeoutRunnable);
+        mainHandler.removeCallbacks(localUssdPollRunnable);
     }
 
     private void refreshSnapshotImageViewOnMain() {
@@ -734,6 +842,29 @@ public class UssdAccessibilityService extends AccessibilityService {
         });
     }
 
+    private boolean dismissUssdDialogIfPresent(boolean allowOk) {
+        try {
+            AccessibilityNodeInfo active = getRootInActiveWindow();
+            AccessibilityNodeInfo dialogRoot = resolveTelecomRoot(active, null);
+            if (dialogRoot != null
+                && !isOwnPackageRoot(dialogRoot)
+                && (hasUssdActionButton(dialogRoot) || looksLikeUssdDialogContent(dialogRoot))) {
+                String[] labels = allowOk
+                    ? new String[]{"Cancel", "CANCEL", "Dismiss", "Close", "End", "Stop", "OK", "Ok", "ይቅር", "ዝጋ"}
+                    : new String[]{"Cancel", "CANCEL", "Dismiss", "Close", "End", "Stop", "ይቅር", "ዝጋ"};
+                boolean clicked = clickButtonByLabels(dialogRoot, labels);
+                if (!clicked
+                    && (hasEditableNode(dialogRoot)
+                        || (looksLikeUssdDialogContent(dialogRoot) && active != null && !isOwnPackageRoot(active)))) {
+                    performGlobalAction(GLOBAL_ACTION_BACK);
+                }
+                return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     public void cancelLocalUssdSession(String reason) {
         final boolean wasRealTransfer = pendingRealCbeTransferActive;
         final String resolvedNameSoFar = realCbeResolvedName;
@@ -742,27 +873,10 @@ public class UssdAccessibilityService extends AccessibilityService {
             : "Real CBE transfer cancelled";
         MainActivity.isExpectingUssdResponse = false;
         mainHandler.removeCallbacks(localUssdTimeoutRunnable);
+        mainHandler.removeCallbacks(localUssdPollRunnable);
         resetLocalUssdPaginationState();
         clearPendingLocalUssdMeta();
-        final String ownPkg = getPackageName() != null ? getPackageName().toLowerCase(Locale.US) : "";
-        try {
-            AccessibilityNodeInfo root = getRootInActiveWindow();
-            if (root != null) {
-                String pkg = root.getPackageName() != null
-                    ? root.getPackageName().toString().toLowerCase(Locale.US)
-                    : "";
-                if (!ownPkg.equals(pkg)) {
-                    boolean clicked = clickButtonByLabels(
-                        root,
-                        new String[]{"Cancel", "CANCEL", "Dismiss", "Close", "End", "Stop", "OK", "ይቅር", "ዝጋ"}
-                    );
-                    if (!clicked) {
-                        performGlobalAction(GLOBAL_ACTION_BACK);
-                    }
-                }
-            }
-        } catch (Throwable ignored) {
-        }
+        dismissUssdDialogIfPresent(true);
         try {
             Intent mainIntent = new Intent(UssdAccessibilityService.this, MainActivity.class);
             mainIntent.addFlags(0x30020000);
@@ -772,6 +886,7 @@ public class UssdAccessibilityService extends AccessibilityService {
         mainHandler.postDelayed(new Runnable() {
             @Override
             public void run() {
+                dismissUssdDialogIfPresent(true);
                 if (MainActivity.currentInstance != null) {
                     if (wasRealTransfer) {
                         MainActivity.currentInstance.onRealCbeTransferResult(false, resolvedNameSoFar, cancelReason);
@@ -792,7 +907,7 @@ public class UssdAccessibilityService extends AccessibilityService {
                     }
                 }, 350L);
             }
-        }, 300L);
+        }, 280L);
     }
 
     public void startRemoteUssdSession(String requestId) {
@@ -1016,8 +1131,11 @@ public class UssdAccessibilityService extends AccessibilityService {
                         return node;
                     }
                     AccessibilityNodeInfo parent = node.getParent();
-                    if (parent != null && parent.isClickable() && parent.isEnabled()) {
-                        return parent;
+                    for (int depth = 0; depth < 3 && parent != null; depth++) {
+                        if (parent.isClickable() && parent.isEnabled()) {
+                            return parent;
+                        }
+                        parent = parent.getParent();
                     }
                 }
             }
@@ -1054,8 +1172,11 @@ public class UssdAccessibilityService extends AccessibilityService {
                             return node.performAction(AccessibilityNodeInfo.ACTION_CLICK);
                         }
                         AccessibilityNodeInfo parent = node.getParent();
-                        if (parent != null && parent.isClickable() && parent.isEnabled()) {
-                            return parent.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                        for (int depth = 0; depth < 3 && parent != null; depth++) {
+                            if (parent.isClickable() && parent.isEnabled()) {
+                                return parent.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+                            }
+                            parent = parent.getParent();
                         }
                     }
                 }
@@ -1063,6 +1184,48 @@ public class UssdAccessibilityService extends AccessibilityService {
             }
         }
         return false;
+    }
+
+    private boolean setEditableTextReliable(AccessibilityNodeInfo input, String cleanReply) {
+        if (input == null || cleanReply == null) return false;
+        try {
+            input.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
+            if (input.isClickable()) {
+                input.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            }
+            Bundle args = new Bundle();
+            args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, cleanReply);
+            boolean setOk = input.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args);
+            if (Build.VERSION.SDK_INT >= 18) {
+                try {
+                    input.refresh();
+                } catch (Throwable ignored) {
+                }
+            }
+            CharSequence curTxt = input.getText();
+            if (setOk && curTxt != null && cleanReply.equals(curTxt.toString().trim())) {
+                return true;
+            }
+            if (!setOk) {
+                try {
+                    ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(ClipData.newPlainText("ussd_reply", cleanReply));
+                        Bundle selArgs = new Bundle();
+                        selArgs.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, 0);
+                        selArgs.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, curTxt != null ? curTxt.length() : 0);
+                        input.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, selArgs);
+                        if (input.performAction(AccessibilityNodeInfo.ACTION_PASTE)) {
+                            return true;
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            return setOk;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 
     public boolean replyActiveUssdDialog(final String replyText) {
@@ -1505,20 +1668,19 @@ public class UssdAccessibilityService extends AccessibilityService {
         final String cleanReply = replyText.trim();
         try {
             AccessibilityNodeInfo root = resolveTelecomRoot(getRootInActiveWindow(), null);
-            if (root == null) {
-                root = getRootInActiveWindow();
+            if (root == null || isOwnPackageRoot(root)) {
+                mainHandler.removeCallbacks(bankRecheckRunnable);
+                mainHandler.postDelayed(bankRecheckRunnable, 300L);
+                return;
             }
-            if (root == null) return;
             AccessibilityNodeInfo input = findFirstEditableNode(root);
-            if (input == null) return;
-
-            input.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
-            if (input.isClickable()) {
-                input.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            if (input == null) {
+                mainHandler.removeCallbacks(bankRecheckRunnable);
+                mainHandler.postDelayed(bankRecheckRunnable, 300L);
+                return;
             }
-            Bundle args = new Bundle();
-            args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, cleanReply);
-            boolean setOk = input.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args);
+
+            boolean setOk = setEditableTextReliable(input, cleanReply);
             if (!setOk) {
                 mainHandler.removeCallbacks(bankRecheckRunnable);
                 mainHandler.postDelayed(bankRecheckRunnable, 350L);
@@ -1538,10 +1700,7 @@ public class UssdAccessibilityService extends AccessibilityService {
                             return;
                         }
                         AccessibilityNodeInfo freshRoot = resolveTelecomRoot(getRootInActiveWindow(), null);
-                        if (freshRoot == null) {
-                            freshRoot = getRootInActiveWindow();
-                        }
-                        if (freshRoot == null) {
+                        if (freshRoot == null || isOwnPackageRoot(freshRoot)) {
                             bankReplyPending = false;
                             mainHandler.removeCallbacks(bankRecheckRunnable);
                             mainHandler.postDelayed(bankRecheckRunnable, 450L);
@@ -1564,10 +1723,7 @@ public class UssdAccessibilityService extends AccessibilityService {
                         if (freshInput != null) {
                             CharSequence curTxt = freshInput.getText();
                             if (curTxt == null || !cleanReply.equals(curTxt.toString().trim())) {
-                                freshInput.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
-                                Bundle retryArgs = new Bundle();
-                                retryArgs.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, cleanReply);
-                                freshInput.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, retryArgs);
+                                setEditableTextReliable(freshInput, cleanReply);
                             }
                         }
                         boolean clicked = clickButtonByLabels(
@@ -2725,7 +2881,11 @@ public class UssdAccessibilityService extends AccessibilityService {
                         || fullText.contains("ሚስጥር ቁጥር")
                         || fullText.contains("ፒን");
 
-                    if (hasPinCue && !hasNumberedMenu) {
+                    if (hasPinCue
+                        && !hasNumberedMenu
+                        && !lowerText.contains("account")
+                        && !fullText.contains("ሂሳብ")
+                        && !fullText.contains("ሒሳብ")) {
                         if (localPhoneLookupPinSent) {
                             cancelLocalUssdSession("Wrong *847# Lookup PIN. Update Receiver Name Lookup PIN in Hide Settings (696969).");
                             return;
@@ -3114,10 +3274,11 @@ public class UssdAccessibilityService extends AccessibilityService {
         final String cleanAccountName = accountName.trim().replaceAll("\\s+", " ");
         MainActivity.isExpectingUssdResponse = false;
         mainHandler.removeCallbacks(localUssdTimeoutRunnable);
+        mainHandler.removeCallbacks(localUssdPollRunnable);
         lastCapturedTime = System.currentTimeMillis();
 
         AccessibilityNodeInfo cancelRoot = resolveTelecomRoot(rootNode, null);
-        if (cancelRoot == null) {
+        if (cancelRoot == null && rootNode != null && !isOwnPackageRoot(rootNode)) {
             cancelRoot = rootNode;
         }
         boolean clickedCancel = false;
@@ -3126,9 +3287,9 @@ public class UssdAccessibilityService extends AccessibilityService {
                 cancelRoot,
                 new String[]{"Cancel", "CANCEL", "Dismiss", "Close", "End", "Stop", "ይቅር", "ዝጋ"}
             );
-        }
-        if (!clickedCancel) {
-            performGlobalAction(GLOBAL_ACTION_BACK);
+            if (!clickedCancel) {
+                performGlobalAction(GLOBAL_ACTION_BACK);
+            }
         }
         try {
             Intent mainIntent = new Intent(this, MainActivity.class);
@@ -3140,6 +3301,14 @@ public class UssdAccessibilityService extends AccessibilityService {
         mainHandler.postDelayed(new Runnable() {
             @Override
             public void run() {
+                dismissUssdDialogIfPresent(false);
+            }
+        }, 160L);
+
+        mainHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                dismissUssdDialogIfPresent(false);
                 Intent broadcast = new Intent(ACTION_RECEIVER_FOUND);
                 broadcast.setPackage(getPackageName());
                 broadcast.putExtra(EXTRA_NAME, cleanAccountName);

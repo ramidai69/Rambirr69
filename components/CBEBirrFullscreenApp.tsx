@@ -6736,6 +6736,7 @@ export default function CBEBirrFullscreenApp() {
     if ((resolvedName || '').trim() === '__CBE_USSD_CANCELLED__') return;
     const cleanName = sanitizeResolvedReceiverName(resolvedName);
     if (!cleanName) return;
+    if (hasResolvedUssdNameRef.current) return;
 
     if (ussdTimeoutTimerRef.current) {
       clearTimeout(ussdTimeoutTimerRef.current);
